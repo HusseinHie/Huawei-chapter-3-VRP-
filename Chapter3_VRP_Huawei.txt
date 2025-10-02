@@ -1,0 +1,123 @@
+Huawei ICT — Chapter 3 (Login & Basic Config)
+Source: Based on the Huaweie book, Chapter 3
+
+
+--- PROMPTS & MODES (quick reference) ---
+<User View>   prompt example: <Huawei>     # read-only / display commands
+<System View> prompt example: [Huawei]     # configuration mode
+<Sub-View>    prompt example: [Huawei-ui-vty0-14], [Huawei-aaa], [Huawei-GigabitEthernet0/0/0]
+
+# 0. Helpful first commands (User View: <Huawei>)
+?                                      # show available top-level commands
+display ?                              # show display subcommands
+help                                   # show help (if available)
+display version                        # show software/firmware version
+display current-configuration          # show full running config
+display current-configuration section user-interface
+                                       # show only user-interface (console/vty) section
+
+# 1. Enter configuration mode (from <Huawei> to [Huawei])
+system-view                            # enter system configuration mode -> prompt becomes [Huawei]
+
+# 2. Basic navigation / exit
+quit                                   # exit current subview or step up one level
+return                                 # sometimes returns to previous view (VRP variant)
+logout                                 # log out of the session
+
+# 3. Hostname
+sysname <hostname>                     # change device hostname, e.g. sysname R1
+
+# 4. Console (physical direct console)
+user-interface console 0
+[Huawei-ui-console0] authentication-mode password
+[Huawei-ui-console0] set authentication password cipher <yourConsolePassword>
+[Huawei-ui-console0] quit
+
+# 5. VTY (remote login lines - Telnet/SSH)
+user-interface maximum-vty 15          # create indices 0..14 => 15 lines
+user-interface vty 0 14
+[Huawei-ui-vty0-14] user privilege level 2
+[Huawei-ui-vty0-14] authentication-mode aaa
+[Huawei-ui-vty0-14] protocol inbound ssh   # optional: accept SSH only
+[Huawei-ui-vty0-14] quit
+
+# 6. AAA & local user creation (for telnet/ssh/http)
+aaa
+[Huawei-aaa] local-user <username> password cipher <password>
+[Huawei-aaa] local-user <username> privilege level <n>   # e.g. 15 = full admin
+[Huawei-aaa] local-user <username> service-type telnet|ssh|http
+[Huawei-aaa] quit
+
+# 7. Enable SSH (secure remote)
+rsa local-key-pair create               # generate device RSA key pair (follow prompts)
+stelnet server enable                   # enable SSH server (book uses 'stelnet' for SSH)
+ssh user <username> authentication-type password   # optional: set auth type
+# ensure VTY accepts ssh:
+user-interface vty 0 14
+[Huawei-ui-vty0-14] authentication-mode aaa
+[Huawei-ui-vty0-14] protocol inbound ssh
+[Huawei-ui-vty0-14] quit
+
+# Client-side examples (on your PC):
+ssh <username>@<router-IP>              # connect via SSH (port 22)
+telnet <router-IP>                      # connect via Telnet (port 23) - not secure
+
+# 8. Web (HTTP/HTTPS) management
+system-view
+interface GigabitEthernet0/0/0
+[Huawei-GigabitEthernet0/0/0] ip address 10.1.1.1 255.255.255.0
+[Huawei-GigabitEthernet0/0/0] quit
+# create web user (AAA) and enable http:
+aaa
+[Huawei-aaa] local-user admin password cipher <password>
+[Huawei-aaa] local-user admin privilege level 15
+[Huawei-aaa] local-user admin service-type http
+[Huawei-aaa] quit
+http server enable                        # enable HTTP/HTTPS management
+# Browser: https://10.1.1.1
+
+# 9. Save & Show
+save                                     # save running config to startup storage
+display current-configuration             # show full config
+display current-configuration section user-interface
+display users                             # show current logged-in users (may vary)
+
+--- FIRST-MINUTE FLOW (copy this block as a script to practice) ---
+# Fresh device -> initial config to enable SSH + admin
+# (type each line when prompted; press Enter between blocks)
+# 1) enter system-view
+system-view
+sysname R1
+
+# 2) secure console
+user-interface console 0
+authentication-mode password
+set authentication password cipher MyConsolePass
+quit
+
+# 3) prepare VTY
+user-interface maximum-vty 15
+user-interface vty 0 14
+user privilege level 2
+authentication-mode aaa
+quit
+
+# 4) create local admin user
+aaa
+local-user admin password cipher StrongP@ss
+local-user admin privilege level 15
+local-user admin service-type ssh
+quit
+
+# 5) enable ssh
+rsa local-key-pair create
+stelnet server enable
+
+user-interface vty 0 14
+protocol inbound ssh
+authentication-mode aaa
+quit
+
+# 6) save
+save
+
